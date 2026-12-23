@@ -35,7 +35,7 @@ pub fn part1(input: []const u8, allocator: Allocator) !i32 {
 }
 pub fn part2(input: []const u8, allocator: Allocator) ![]const u8 {
     var output = try ArrayList(u8).initCapacity(allocator, 41 * 6);
-    defer output.deinit();
+    defer output.deinit(allocator);
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     var x: i32 = 1;
@@ -47,11 +47,11 @@ pub fn part2(input: []const u8, allocator: Allocator) ![]const u8 {
         const param = words.next() orelse "";
 
         if (eql(command, "addx")) {
-            try step2(&cycle, x, &output);
-            try step2(&cycle, x, &output);
+            try step2(&cycle, x, &output, allocator);
+            try step2(&cycle, x, &output, allocator);
             x += try std.fmt.parseInt(i32, param, 10);
         } else if (eql(command, "noop")) {
-            try step2(&cycle, x, &output);
+            try step2(&cycle, x, &output, allocator);
         } else {
             return error.UnknownCommand;
         }
@@ -67,15 +67,15 @@ fn step1(cycle: *i32, signalStrength: *i32, x: i32) void {
     }
 }
 
-fn step2(cycle: *i32, x: i32, output: *ArrayList(u8)) !void {
+fn step2(cycle: *i32, x: i32, output: *ArrayList(u8), allocator: Allocator) !void {
     if (@rem(cycle.*, 40) == 0) {
-        try output.append('\n');
+        try output.append(allocator, '\n');
     }
     const rowPos = @mod(cycle.*, 40);
     if (rowPos >= x - 1 and rowPos <= x + 1) {
-        try output.append('#');
+        try output.append(allocator, '#');
     } else {
-        try output.append('.');
+        try output.append(allocator, '.');
     }
     cycle.* += 1;
 }

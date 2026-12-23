@@ -43,14 +43,14 @@ const Input = struct {
 };
 
 fn parseInput(input: []const u8, allocator: std.mem.Allocator) !Input {
-    var pageRules = std.ArrayList([2]u32).init(allocator);
-    errdefer pageRules.deinit();
-    var pages = std.ArrayList([]u32).init(allocator);
+    var pageRules: std.ArrayList([2]u32) = .empty;
+    errdefer pageRules.deinit(allocator);
+    var pages: std.ArrayList([]u32) = .empty;
     errdefer {
         for (pages.items) |page| {
             allocator.free(page);
         }
-        pages.deinit();
+        pages.deinit(allocator);
     }
 
     var lines = std.mem.splitScalar(u8, input, '\n');
@@ -67,22 +67,22 @@ fn parseInput(input: []const u8, allocator: std.mem.Allocator) !Input {
             var parts = std.mem.splitScalar(u8, line, '|');
             const left = try std.fmt.parseInt(u32, parts.first(), 10);
             const right = try std.fmt.parseInt(u32, parts.next() orelse return error.BadInput, 10);
-            try pageRules.append([2]u32{ left, right });
+            try pageRules.append(allocator, [2]u32{ left, right });
         } else {
             var parts = std.mem.splitScalar(u8, line, ',');
-            var manuals = std.ArrayList(u32).init(allocator);
-            errdefer manuals.deinit();
+            var manuals: std.ArrayList(u32) = .empty;
+            errdefer manuals.deinit(allocator);
             while (parts.next()) |part| {
-                try manuals.append(try std.fmt.parseInt(u32, part, 10));
+                try manuals.append(allocator, try std.fmt.parseInt(u32, part, 10));
             }
-            try pages.append(try manuals.toOwnedSlice());
+            try pages.append(allocator, try manuals.toOwnedSlice(allocator));
         }
     }
 
     return Input{
         .allocator = allocator,
-        .pageOrderRules = try pageRules.toOwnedSlice(),
-        .manuals = try pages.toOwnedSlice(),
+        .pageOrderRules = try pageRules.toOwnedSlice(allocator),
+        .manuals = try pages.toOwnedSlice(allocator),
     };
 }
 

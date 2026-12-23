@@ -60,15 +60,15 @@ pub fn part2(input: []const u8, allocator: std.mem.Allocator) !u32 {
 }
 
 fn inputToGrid(input: []const u8, allocator: std.mem.Allocator) ![][]const u8 {
-    var list = std.ArrayList([]const u8).init(allocator);
-    errdefer list.deinit();
+    var list: std.ArrayList([]const u8) = .empty;
+    errdefer list.deinit(allocator);
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |line| {
-        try list.append(line);
+        try list.append(allocator, line);
     }
 
-    return list.toOwnedSlice();
+    return list.toOwnedSlice(allocator);
 }
 
 fn searchWord(grid: [][]const u8, pos: [2]usize, remainingChars: []const u8, adjustment: [2]i8) bool {

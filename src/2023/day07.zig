@@ -8,13 +8,13 @@ const Hand = struct {
 
 pub fn part1(input: []const u8, allocator: std.mem.Allocator) !u32 {
     var lines = std.mem.splitScalar(u8, input, '\n');
-    var hands = std.ArrayList(Hand).init(allocator);
-    defer hands.deinit();
+    var hands: std.ArrayList(Hand) = .empty;
+    defer hands.deinit(allocator);
     while (lines.next()) |line| {
         var iter = std.mem.splitScalar(u8, line, ' ');
         const hand = iter.first();
         const bid = try std.fmt.parseInt(u32, iter.next().?, 10);
-        try hands.append(Hand{ .cards = hand, .bid = bid, .value = try getValue1(hand, "23456789TJQKA") });
+        try hands.append(allocator, Hand{ .cards = hand, .bid = bid, .value = try getValue1(hand, "23456789TJQKA") });
     }
     std.sort.heap(Hand, hands.items, {}, sortHand);
 
@@ -29,13 +29,13 @@ pub fn part1(input: []const u8, allocator: std.mem.Allocator) !u32 {
 
 pub fn part2(input: []const u8, allocator: std.mem.Allocator) !u32 {
     var lines = std.mem.splitScalar(u8, input, '\n');
-    var hands = std.ArrayList(Hand).init(allocator);
-    defer hands.deinit();
+    var hands: std.ArrayList(Hand) = .empty;
+    defer hands.deinit(allocator);
     while (lines.next()) |line| {
         var iter = std.mem.splitScalar(u8, line, ' ');
         const hand = iter.first();
         const bid = try std.fmt.parseInt(u32, iter.next().?, 10);
-        try hands.append(Hand{ .cards = hand, .bid = bid, .value = try getValue2(hand, "J23456789TQKA") });
+        try hands.append(allocator, Hand{ .cards = hand, .bid = bid, .value = try getValue2(hand, "J23456789TQKA") });
     }
     std.sort.heap(Hand, hands.items, {}, sortHand);
 
@@ -55,7 +55,7 @@ fn sortHand(context: void, a: Hand, b: Hand) bool {
 fn getValue1(hand: []const u8, ascCardValue: []const u8) !u64 {
     assert(hand.len == 5);
     const handMultiplier = std.math.pow(u64, ascCardValue.len, 5);
-    var buffer = [1]u8{0} ** 48;
+    var buffer: [48]u8 align(@alignOf(usize)) = @splat(0);
     var value: u64 = 0;
     var fba = std.heap.FixedBufferAllocator.init(&buffer);
     var grouping = std.AutoHashMap(u8, u8).init(fba.allocator());
@@ -65,7 +65,7 @@ fn getValue1(hand: []const u8, ascCardValue: []const u8) !u64 {
         const count = try grouping.getOrPutValue(card, 0);
         count.value_ptr.* += 1;
     }
-    var counts = [1]u8{0} ** 5;
+    var counts: [5]u8 = @splat(0);
 
     var groupIter = grouping.iterator();
     var i: usize = 0;
@@ -94,7 +94,7 @@ fn getValue1(hand: []const u8, ascCardValue: []const u8) !u64 {
 fn getValue2(hand: []const u8, ascCardValue: []const u8) !u64 {
     assert(hand.len == 5);
     const handMultiplier = std.math.pow(u64, ascCardValue.len, 5);
-    var buffer = [1]u8{0} ** 48;
+    var buffer: [48]u8 align(@alignOf(usize)) = @splat(0);
     var value: u64 = 0;
     var fba = std.heap.FixedBufferAllocator.init(&buffer);
     var grouping = std.AutoHashMap(u8, u8).init(fba.allocator());
@@ -104,7 +104,7 @@ fn getValue2(hand: []const u8, ascCardValue: []const u8) !u64 {
         const count = try grouping.getOrPutValue(card, 0);
         count.value_ptr.* += 1;
     }
-    var counts = [1]u8{0} ** 5;
+    var counts: [5]u8 = @splat(0);
     var jokers: u8 = 0;
 
     var groupIter = grouping.iterator();

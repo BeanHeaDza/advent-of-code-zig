@@ -24,7 +24,7 @@ fn getConnectedPipes(context: *GridContext, n: @Vector(2, usize)) ![]Djikstra.Ed
 
     const grid = context.grid;
     var i: usize = 0;
-    var edges = [1]Djikstra.Edge{undefined} ** 4;
+    var edges: [4]Djikstra.Edge = undefined;
 
     // Up
     if (y > 0 and any(grid[y][x], "|LJS") and any(grid[y - 1][x], "|7FS")) {
@@ -50,31 +50,31 @@ fn getConnectedPipes(context: *GridContext, n: @Vector(2, usize)) ![]Djikstra.Ed
 
     const slice = try context.allocator.alloc(Djikstra.Edge, i);
     @memcpy(slice, edges[0..i]);
-    try context.pointersToFree.append(slice);
+    try context.pointersToFree.append(context.allocator, slice);
     return slice;
 }
 
 pub fn part1(input: []const u8, allocator: std.mem.Allocator) !usize {
-    var grid = std.ArrayList([]const u8).init(allocator);
-    defer grid.deinit();
+    var grid: std.ArrayList([]const u8) = .empty;
+    defer grid.deinit(allocator);
     var lines = std.mem.splitScalar(u8, input, '\n');
-    try grid.append(lines.first());
+    try grid.append(allocator, lines.first());
     const width = grid.items[0].len;
     var start: ?@Vector(2, usize) = if (std.mem.indexOfScalar(u8, grid.items[0], 'S')) |i| [2]usize{ i, 0 } else null;
     while (lines.next()) |line| {
         assert(width == line.len);
-        try grid.append(line);
+        try grid.append(allocator, line);
         if (start == null) {
             start = if (std.mem.indexOfScalar(u8, line, 'S')) |i| [2]usize{ i, grid.items.len - 1 } else null;
         }
     }
     assert(start != null);
-    var pointersToFree = std.ArrayList([]Djikstra.Edge).init(allocator);
+    var pointersToFree: std.ArrayList([]Djikstra.Edge) = .empty;
     defer {
         for (pointersToFree.items) |ptr| {
             allocator.free(ptr);
         }
-        pointersToFree.deinit();
+        pointersToFree.deinit(allocator);
     }
     var context = GridContext{ .grid = grid.items, .allocator = allocator, .pointersToFree = &pointersToFree };
     var djikstra = Djikstra.init(allocator, &context);
@@ -119,7 +119,7 @@ pub fn AutoDijkstra(comptime NodeType: type, comptime DistanceType: type, compti
 
         pub fn init(allocator: std.mem.Allocator, context: *Context) Self {
             return Self{
-                .queue = Queue.init(allocator, {}),
+                .queue = .empty,
                 .doneNodes = std.AutoHashMap(NodeType, void).init(allocator),
                 .allocator = allocator,
                 .context = context,
@@ -127,7 +127,7 @@ pub fn AutoDijkstra(comptime NodeType: type, comptime DistanceType: type, compti
         }
 
         pub fn deinit(self: *Self) void {
-            self.queue.deinit();
+            self.queue.deinit(self.allocator);
             self.doneNodes.deinit();
         }
 
@@ -142,19 +142,19 @@ pub fn AutoDijkstra(comptime NodeType: type, comptime DistanceType: type, compti
 
         pub fn solveAll(self: *Self, start: NodeType, comptime getConnected: fn (context: *Context, n: NodeType) anyerror![]Edge) ![]NodeDistance {
             if (DEBUG) std.debug.print("\n", .{});
-            var result = std.ArrayList(NodeDistance).init(self.allocator);
-            errdefer result.deinit();
+            var result: std.ArrayList(NodeDistance) = .empty;
+            errdefer result.deinit(self.allocator);
 
-            self.queue.shrinkAndFree(self.queue.capacity());
+            self.queue.shrinkAndFree(self.allocator, self.queue.capacity());
 
             const first = Edge{ .node = start, .distance = 0 };
-            try self.queue.add(first);
-            while (self.queue.removeOrNull()) |edge| {
+            try self.queue.push(self.allocator, first);
+            while (self.queue.pop()) |edge| {
                 if (containsNode(result.items, edge.node)) {
                     continue;
                 }
                 if (DEBUG) std.debug.print("Checking node {}\n", .{edge.node});
-                try result.append(NodeDistance{ .node = edge.node, .distance = edge.distance });
+                try result.append(self.allocator, NodeDistance{ .node = edge.node, .distance = edge.distance });
 
                 const edges = try getConnected(self.context, edge.node);
                 if (DEBUG) std.debug.print("Edges: {any}\n", .{edges});
@@ -165,21 +165,21 @@ pub fn AutoDijkstra(comptime NodeType: type, comptime DistanceType: type, compti
                     const newPriority = edge.distance + next.distance;
                     // std.mem.indexOfScalar(NodeType, slice: []const T, value: T)
                     const nextEdge = Edge{ .node = next.node, .distance = newPriority };
-                    try self.queue.add(nextEdge);
+                    try self.queue.push(self.allocator, nextEdge);
                 }
             }
 
-            return try result.toOwnedSlice();
+            return try result.toOwnedSlice(self.allocator);
         }
 
         pub fn solve(self: *Self, start: NodeType, end: EndNode, comptime getConnected: fn (context: *Context, n: NodeType) anyerror![]Edge) !DistanceType {
             self.doneNodes.clearRetainingCapacity();
-            self.queue.shrinkAndFree(self.queue.capacity());
+            self.queue.shrinkAndFree(self.allocator, self.queue.capacity());
 
             const first = Edge{ .node = start, .distance = 0 };
-            try self.queue.add(first);
+            try self.queue.push(self.allocator, first);
             var answer: DistanceType = std.math.maxInt(DistanceType);
-            while (self.queue.removeOrNull()) |edge| {
+            while (self.queue.pop()) |edge| {
                 if (self.doneNodes.contains(edge.node)) {
                     continue;
                 }
@@ -206,7 +206,7 @@ pub fn AutoDijkstra(comptime NodeType: type, comptime DistanceType: type, compti
                         continue;
                     }
                     const nextEdge = Edge{ .node = next.node, .distance = newPriority };
-                    try self.queue.add(nextEdge);
+                    try self.queue.push(self.allocator, nextEdge);
                 }
             }
 

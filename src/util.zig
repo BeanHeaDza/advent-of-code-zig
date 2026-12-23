@@ -3,8 +3,8 @@ const std = @import("std");
 pub fn lcm(a: anytype, b: anytype) @TypeOf(a, b) {
     // only unsigned integers are allowed and both must be positive
     comptime switch (@typeInfo(@TypeOf(a, b))) {
-        .Int => |int| std.debug.assert(int.signedness == .unsigned),
-        .ComptimeInt => {
+        .int => |int| std.debug.assert(int.signedness == .unsigned),
+        .comptime_int => {
             std.debug.assert(a > 0);
             std.debug.assert(b > 0);
         },
@@ -18,30 +18,30 @@ pub fn lcm(a: anytype, b: anytype) @TypeOf(a, b) {
 
 pub fn inputGrid(input: []const u8, allocator: std.mem.Allocator) ![]const []const u8 {
     var lines = std.mem.splitScalar(u8, input, '\n');
-    var grid = std.ArrayList([]const u8).init(allocator);
-    errdefer grid.deinit();
+    var grid: std.ArrayList([]const u8) = .empty;
+    errdefer grid.deinit(allocator);
 
     while (lines.next()) |line| {
-        try grid.append(line);
+        try grid.append(allocator, line);
     }
 
-    return grid.toOwnedSlice();
+    return grid.toOwnedSlice(allocator);
 }
 
 pub fn mutableInputGrid(input: []u8, allocator: std.mem.Allocator) ![][]u8 {
-    var grid = std.ArrayList([]u8).init(allocator);
-    errdefer grid.deinit();
+    var grid: std.ArrayList([]u8) = .empty;
+    errdefer grid.deinit(allocator);
 
     var start: usize = 0;
     while (std.mem.indexOfScalarPos(u8, input, start, '\n')) |newlinePos| {
         const end = if (input[newlinePos - 1] == '\r') newlinePos - 1 else newlinePos;
-        try grid.append(input[start..end]);
+        try grid.append(allocator, input[start..end]);
 
         start = newlinePos + 1;
     }
-    try grid.append(input[start..]);
+    try grid.append(allocator, input[start..]);
 
-    return grid.toOwnedSlice();
+    return grid.toOwnedSlice(allocator);
 }
 
 pub fn getNextPos(grid: []const []const u8, pos: [2]usize, direction: [2]i8) ?[2]usize {

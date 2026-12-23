@@ -14,8 +14,8 @@ fn solve1(input: []const u8, allocator: Allocator, row: i32) !u32 {
     const sensors = try parseInput(input, allocator);
     defer allocator.free(sensors);
 
-    var ranges = ArrayList(@Vector(2, i32)).init(allocator);
-    defer ranges.deinit();
+    var ranges: ArrayList(@Vector(2, i32)) = .empty;
+    defer ranges.deinit(allocator);
 
     for (sensors) |sensor| {
         const diff = std.math.cast(i32, @abs(sensor.sensor[1] - row)) orelse return error.BadInput;
@@ -31,7 +31,7 @@ fn solve1(input: []const u8, allocator: Allocator, row: i32) !u32 {
                 }
             }
 
-            try ranges.append([2]i32{ left, right });
+            try ranges.append(allocator, [2]i32{ left, right });
         }
     }
 
@@ -130,8 +130,8 @@ const Input = struct {
     radius: i32,
 };
 fn parseInput(input: []const u8, allocator: Allocator) ![]const Input {
-    var result = ArrayList(Input).init(allocator);
-    errdefer result.deinit();
+    var result: ArrayList(Input) = .empty;
+    errdefer result.deinit(allocator);
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |line| {
@@ -149,10 +149,10 @@ fn parseInput(input: []const u8, allocator: Allocator) ![]const Input {
         const closestBeacon: @Vector(2, i32) = pos[2..4].*;
         const radius: i32 = manhattanDistance(i32, sensor, closestBeacon) orelse return error.BadInput;
 
-        try result.append(Input{ .sensor = sensor, .closestBeacon = closestBeacon, .radius = radius });
+        try result.append(allocator, Input{ .sensor = sensor, .closestBeacon = closestBeacon, .radius = radius });
     }
 
-    return result.toOwnedSlice();
+    return result.toOwnedSlice(allocator);
 }
 
 fn manhattanDistance(comptime T: type, a: @Vector(2, T), b: @Vector(2, T)) ?T {

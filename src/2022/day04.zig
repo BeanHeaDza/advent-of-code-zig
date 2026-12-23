@@ -5,10 +5,10 @@ const tokenizeAny = std.mem.tokenizeAny;
 const testing = std.testing;
 
 pub fn part1(input: []const u8, allocator: Allocator) !u32 {
-    var nums = ArrayList(u32).init(allocator);
-    defer nums.deinit();
+    var nums: ArrayList(u32) = .empty;
+    defer nums.deinit(allocator);
 
-    try parseInput(input, &nums);
+    try parseInput(input, &nums, allocator);
     var window: std.mem.WindowIterator(u32) = std.mem.window(u32, nums.items, 4, 4);
 
     var count: u32 = 0;
@@ -22,10 +22,10 @@ pub fn part1(input: []const u8, allocator: Allocator) !u32 {
 }
 
 pub fn part2(input: []const u8, allocator: Allocator) !u32 {
-    var nums = ArrayList(u32).init(allocator);
-    defer nums.deinit();
+    var nums: ArrayList(u32) = .empty;
+    defer nums.deinit(allocator);
 
-    try parseInput(input, &nums);
+    try parseInput(input, &nums, allocator);
     var window: std.mem.WindowIterator(u32) = std.mem.window(u32, nums.items, 4, 4);
 
     var count: u32 = 0;
@@ -38,9 +38,9 @@ pub fn part2(input: []const u8, allocator: Allocator) !u32 {
     return count;
 }
 
-fn parseInput(input: []const u8, list: *ArrayList(u32)) !void {
+fn parseInput(input: []const u8, list: *ArrayList(u32), allocator: Allocator) !void {
     var tokenizer = tokenizeAny(u8, input, "-,\n");
-    while (tokenizer.next()) |num| try list.append(try std.fmt.parseInt(u32, num, 10));
+    while (tokenizer.next()) |num| try list.append(allocator, try std.fmt.parseInt(u32, num, 10));
 }
 
 const testInput =
@@ -53,9 +53,9 @@ const testInput =
 ;
 
 test "Parses correctly" {
-    var nums = ArrayList(u32).init(testing.allocator);
-    defer nums.deinit();
-    try parseInput("20-4,6-8\n2-3,4-5", &nums);
+    var nums: ArrayList(u32) = .empty;
+    defer nums.deinit(testing.allocator);
+    try parseInput("20-4,6-8\n2-3,4-5", &nums, testing.allocator);
 
     try testing.expectEqualSlices(u32, &[_]u32{ 20, 4, 6, 8, 2, 3, 4, 5 }, nums.items);
 }

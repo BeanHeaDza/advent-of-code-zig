@@ -33,16 +33,16 @@ pub fn part2(input: []const u8, allocator: std.mem.Allocator) !i64 {
     var lines = std.mem.splitScalar(u8, input, '\n');
     var timeIter = std.mem.tokenizeScalar(u8, lines.first(), ' ');
     _ = timeIter.next();
-    var timeText = std.ArrayList(u8).init(allocator);
-    defer timeText.deinit();
-    while (timeIter.next()) |t| try timeText.appendSlice(t);
+    var timeText: std.ArrayList(u8) = .empty;
+    defer timeText.deinit(allocator);
+    while (timeIter.next()) |t| try timeText.appendSlice(allocator, t);
     const time = try std.fmt.parseFloat(f64, timeText.items);
 
     var distanceIter = std.mem.tokenizeScalar(u8, lines.next().?, ' ');
     _ = distanceIter.next();
-    var distanceText = std.ArrayList(u8).init(allocator);
-    defer distanceText.deinit();
-    while (distanceIter.next()) |t| try distanceText.appendSlice(t);
+    var distanceText: std.ArrayList(u8) = .empty;
+    defer distanceText.deinit(allocator);
+    while (distanceIter.next()) |t| try distanceText.appendSlice(allocator, t);
     const distance = try std.fmt.parseFloat(f64, distanceText.items);
 
     // x * (7-x) > 9

@@ -34,15 +34,15 @@ pub fn part1(input: []const u8, allocator: Allocator) !u32 {
 
 pub fn part2(input: []const u8, allocator: Allocator) !usize {
     var lines = std.mem.splitScalar(u8, input, '\n');
-    var packets = ArrayList([]const u8).init(allocator);
-    defer packets.deinit();
+    var packets: ArrayList([]const u8) = .empty;
+    defer packets.deinit(allocator);
     const divider1 = "[[2]]";
     const divider2 = "[[6]]";
-    try packets.append(divider1);
-    try packets.append(divider2);
+    try packets.append(allocator, divider1);
+    try packets.append(allocator, divider2);
 
     while (lines.next()) |line| {
-        if (line.len > 0) try packets.append(line);
+        if (line.len > 0) try packets.append(allocator, line);
     }
 
     std.mem.sort([]const u8, packets.items, {}, lessThanFn);

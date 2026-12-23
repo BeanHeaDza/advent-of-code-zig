@@ -18,8 +18,8 @@ pub fn part1(input: []const u8, allocator: std.mem.Allocator) !u32 {
 
 pub fn part2(input: []const u8, allocator: std.mem.Allocator) !u32 {
     var elves = std.mem.splitSequence(u8, input, "\n\n");
-    var values = std.ArrayList(u32).init(allocator);
-    defer values.deinit();
+    var values: std.ArrayList(u32) = .empty;
+    defer values.deinit(allocator);
 
     while (elves.next()) |elf| {
         var items = std.mem.splitScalar(u8, elf, '\n');
@@ -27,7 +27,7 @@ pub fn part2(input: []const u8, allocator: std.mem.Allocator) !u32 {
         while (items.next()) |item| {
             sum += try std.fmt.parseInt(u32, item, 10);
         }
-        try values.append(sum);
+        try values.append(allocator, sum);
     }
 
     std.mem.sort(u32, values.items, {}, greaterThan);
