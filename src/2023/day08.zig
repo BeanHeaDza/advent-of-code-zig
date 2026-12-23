@@ -8,17 +8,17 @@ const Node = struct {
 };
 
 pub fn part1(input: []const u8, allocator: std.mem.Allocator) !u32 {
-    var nodes = std.StringArrayHashMap(Node).init(allocator);
-    defer nodes.deinit();
+    var nodes: std.array_hash_map.String(Node) = .empty;
+    defer nodes.deinit(allocator);
     const nodeCount = std.mem.count(u8, input, "\n") - 1;
-    try nodes.ensureTotalCapacity(nodeCount);
+    try nodes.ensureTotalCapacity(allocator, nodeCount);
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     const steps = lines.first();
     _ = lines.next();
     while (lines.next()) |line| {
         const name = line[0..3];
-        try nodes.put(name, Node{ .name = name, .left = undefined, .right = undefined });
+        try nodes.put(allocator, name, Node{ .name = name, .left = undefined, .right = undefined });
     }
     nodes.lockPointers();
     defer nodes.unlockPointers();
@@ -47,15 +47,15 @@ pub fn part1(input: []const u8, allocator: std.mem.Allocator) !u32 {
 }
 
 pub fn part2(input: []const u8, allocator: std.mem.Allocator) !u64 {
-    var nodes = std.StringArrayHashMap(Node).init(allocator);
-    defer nodes.deinit();
+    var nodes: std.array_hash_map.String(Node) = .empty;
+    defer nodes.deinit(allocator);
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     const steps = lines.first();
     _ = lines.next();
     while (lines.next()) |line| {
         const name = line[0..3];
-        try nodes.put(name, Node{ .name = name, .left = undefined, .right = undefined });
+        try nodes.put(allocator, name, Node{ .name = name, .left = undefined, .right = undefined });
     }
     nodes.lockPointers();
     defer nodes.unlockPointers();
@@ -69,12 +69,12 @@ pub fn part2(input: []const u8, allocator: std.mem.Allocator) !u64 {
         node.right = nodes.getPtr(iter.next().?).?;
     }
 
-    var currentNodes = std.ArrayList(*Node).init(allocator);
-    defer currentNodes.deinit();
+    var currentNodes: std.ArrayList(*Node) = .empty;
+    defer currentNodes.deinit(allocator);
     var nodesIter = nodes.iterator();
     while (nodesIter.next()) |node| {
         if (node.key_ptr.*[2] == 'A') {
-            try currentNodes.append(node.value_ptr);
+            try currentNodes.append(allocator, node.value_ptr);
         }
     }
 

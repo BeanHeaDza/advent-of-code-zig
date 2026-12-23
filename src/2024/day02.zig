@@ -40,13 +40,13 @@ pub fn part2(input: []const u8, allocator: std.mem.Allocator) !u32 {
 
 fn parseLine(line: []const u8, allocator: std.mem.Allocator) ![]i32 {
     var nums = std.mem.splitScalar(u8, line, ' ');
-    var buffer = std.ArrayList(i32).init(allocator);
-    errdefer buffer.deinit();
+    var buffer: std.ArrayList(i32) = .empty;
+    errdefer buffer.deinit(allocator);
     while (nums.next()) |numStr| {
         const num = try std.fmt.parseInt(i32, numStr, 10);
-        try buffer.append(num);
+        try buffer.append(allocator, num);
     }
-    return buffer.toOwnedSlice();
+    return buffer.toOwnedSlice(allocator);
 }
 
 fn isValid(levels: []i32, useDampener: bool, ignoreIndex: ?usize) !bool {

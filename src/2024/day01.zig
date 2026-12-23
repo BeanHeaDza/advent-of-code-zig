@@ -5,18 +5,18 @@ const DIGITS = "0123456789";
 pub fn part1(input: []const u8, allocator: std.mem.Allocator) !u32 {
     var lines = std.mem.splitScalar(u8, input, '\n');
     var answer: u32 = 0;
-    var leftList = std.ArrayList(u32).init(allocator);
-    defer leftList.deinit();
-    var rightList = std.ArrayList(u32).init(allocator);
-    defer rightList.deinit();
+    var leftList: std.ArrayList(u32) = .empty;
+    defer leftList.deinit(allocator);
+    var rightList: std.ArrayList(u32) = .empty;
+    defer rightList.deinit(allocator);
     while (lines.next()) |line| {
         var index = std.mem.indexOfNone(u8, line, DIGITS) orelse return error.NoSpaceInInput;
         const left = try std.fmt.parseInt(u32, line[0..index], 10);
-        try leftList.append(left);
+        try leftList.append(allocator, left);
         index = std.mem.indexOfAnyPos(u8, line, index, DIGITS) orelse return error.NoSecondInt;
         const end = std.mem.lastIndexOfAny(u8, line, DIGITS) orelse return error.BadInputNoDigits;
         const right = try std.fmt.parseInt(u32, line[index .. end + 1], 10);
-        try rightList.append(right);
+        try rightList.append(allocator, right);
     }
     std.mem.sort(u32, leftList.items, {}, lessThan);
     std.mem.sort(u32, rightList.items, {}, lessThan);
@@ -29,18 +29,18 @@ pub fn part1(input: []const u8, allocator: std.mem.Allocator) !u32 {
 pub fn part2(input: []const u8, allocator: std.mem.Allocator) !u32 {
     var lines = std.mem.splitScalar(u8, input, '\n');
     var answer: u32 = 0;
-    var leftList = std.ArrayList(u32).init(allocator);
-    defer leftList.deinit();
-    var rightList = std.ArrayList(u32).init(allocator);
-    defer rightList.deinit();
+    var leftList: std.ArrayList(u32) = .empty;
+    defer leftList.deinit(allocator);
+    var rightList: std.ArrayList(u32) = .empty;
+    defer rightList.deinit(allocator);
     while (lines.next()) |line| {
         var index = std.mem.indexOfNone(u8, line, DIGITS) orelse return error.NoSpaceInInput;
         const left = try std.fmt.parseInt(u32, line[0..index], 10);
-        try leftList.append(left);
+        try leftList.append(allocator, left);
         index = std.mem.indexOfAnyPos(u8, line, index, DIGITS) orelse return error.NoSecondInt;
         const end = std.mem.lastIndexOfAny(u8, line, DIGITS) orelse return error.BadInputNoDigits;
         const right = try std.fmt.parseInt(u32, line[index .. end + 1], 10);
-        try rightList.append(right);
+        try rightList.append(allocator, right);
     }
     std.mem.sort(u32, rightList.items, {}, lessThan);
     for (leftList.items) |left| {

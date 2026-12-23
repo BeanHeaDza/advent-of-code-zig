@@ -16,10 +16,10 @@ const Card = struct {
         }
         const number = try std.fmt.parseInt(u32, split.next() orelse return error.NoCardNumber, 10);
         _ = split.next(); // spot between colon after card number and space
-        var winningNumbers = std.ArrayList(u32).init(allocator);
-        errdefer winningNumbers.deinit();
-        var myNumbers = std.ArrayList(u32).init(allocator);
-        errdefer myNumbers.deinit();
+        var winningNumbers: std.ArrayList(u32) = .empty;
+        errdefer winningNumbers.deinit(allocator);
+        var myNumbers: std.ArrayList(u32) = .empty;
+        errdefer myNumbers.deinit(allocator);
         var currentList = &winningNumbers;
         while (split.next()) |text| {
             if (text.len == 0) {
@@ -29,7 +29,7 @@ const Card = struct {
                 continue;
             }
 
-            try currentList.append(try std.fmt.parseInt(u32, text, 10));
+            try currentList.append(allocator, try std.fmt.parseInt(u32, text, 10));
         }
 
         return .{
@@ -53,9 +53,9 @@ const Card = struct {
         return answers;
     }
 
-    pub fn deinit(self: Card) void {
-        self.winningNumbers.deinit();
-        self.myNumbers.deinit();
+    pub fn deinit(self: *Card, allocator: std.mem.Allocator) void {
+        self.winningNumbers.deinit(allocator);
+        self.myNumbers.deinit(allocator);
     }
 };
 
@@ -64,7 +64,7 @@ pub fn part1(input: []const u8, allocator: std.mem.Allocator) !u32 {
     var answer: u32 = 0;
     while (lines.next()) |line| {
         var card = try Card.init(line, allocator);
-        defer card.deinit();
+        defer card.deinit(allocator);
         const winners = card.winners();
         if (winners > 0) {
             answer += std.math.pow(u32, 2, winners - 1);
@@ -76,29 +76,29 @@ pub fn part1(input: []const u8, allocator: std.mem.Allocator) !u32 {
 
 pub fn part2(input: []const u8, allocator: std.mem.Allocator) !u32 {
     var lines = std.mem.splitScalar(u8, input, '\n');
-    var cards = std.ArrayList(Card).init(allocator);
-    defer cards.deinit();
+    var cards: std.ArrayList(Card) = .empty;
+    defer cards.deinit(allocator);
     while (lines.next()) |line| {
         var card = try Card.init(line, allocator);
-        errdefer card.deinit();
-        try cards.append(card);
+        errdefer card.deinit(allocator);
+        try cards.append(allocator, card);
     }
 
     var answer: u32 = 0;
-    for (cards.items, 0..) |card, i| {
+    for (cards.items, 0..) |*card, i| {
         answer += card.copies;
         const winners = card.winners();
         for (i + 1..i + 1 + winners) |j| {
             cards.items[j].copies += card.copies;
         }
-        card.deinit();
+        card.deinit(allocator);
     }
 
     return answer;
 }
 test "Card" {
-    const card = try Card.init("Card 1: 41 48 83 86 17 | 83 86  6 31 17  9 48 53", std.testing.allocator);
-    defer card.deinit();
+    var card = try Card.init("Card 1: 41 48 83 86 17 | 83 86  6 31 17  9 48 53", std.testing.allocator);
+    defer card.deinit(std.testing.allocator);
     try std.testing.expectEqual(@as(u32, 1), card.number);
     try std.testing.expectEqualSlices(u32, &[_]u32{ 41, 48, 83, 86, 17 }, card.winningNumbers.items);
     try std.testing.expectEqualSlices(u32, &[_]u32{ 83, 86, 6, 31, 17, 9, 48, 53 }, card.myNumbers.items);

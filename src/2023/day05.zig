@@ -49,16 +49,16 @@ pub fn part1(input: []const u8, allocator: std.mem.Allocator) !i64 {
 pub fn part2(input: []const u8, allocator: std.mem.Allocator) !i64 {
     const inp = try parseInput(input, allocator);
     defer inp.deinit();
-    var a = std.ArrayList([2]i64).init(allocator);
-    defer a.deinit();
-    var b = std.ArrayList([2]i64).init(allocator);
-    defer b.deinit();
+    var a: std.ArrayList([2]i64) = .empty;
+    defer a.deinit(allocator);
+    var b: std.ArrayList([2]i64) = .empty;
+    defer b.deinit(allocator);
     var currentList = &a;
     var nextList = &b;
 
     var iter = std.mem.window(i64, inp.seeds, 2, 2);
     while (iter.next()) |x| {
-        try currentList.append([2]i64{ x[0], x[1] });
+        try currentList.append(allocator, [2]i64{ x[0], x[1] });
     }
 
     for (inp.maps) |map| {
@@ -73,12 +73,12 @@ pub fn part2(input: []const u8, allocator: std.mem.Allocator) !i64 {
 
                 // Add left dangling seeds back onto current list
                 if (seeds[0] < mapping[1]) {
-                    try currentList.append([2]i64{ seeds[0], mapping[1] - seeds[0] });
+                    try currentList.append(allocator, [2]i64{ seeds[0], mapping[1] - seeds[0] });
                 }
 
                 // Add right dangling seeds back onto current list
                 if (seeds[0] + seeds[1] > mapping[1] + mapping[2]) {
-                    try currentList.append([2]i64{ mapping[1] + mapping[2], seeds[0] + seeds[1] - mapping[1] - mapping[2] });
+                    try currentList.append(allocator, [2]i64{ mapping[1] + mapping[2], seeds[0] + seeds[1] - mapping[1] - mapping[2] });
                 }
 
                 // Map overlap onto next list
@@ -87,13 +87,13 @@ pub fn part2(input: []const u8, allocator: std.mem.Allocator) !i64 {
                 const right = @min(seeds[0] + seeds[1], mapping[1] + mapping[2]);
                 const length = right - left;
 
-                try nextList.append([2]i64{ left + mapping[0] - mapping[1], length });
+                try nextList.append(allocator, [2]i64{ left + mapping[0] - mapping[1], length });
 
                 continue :outer;
             }
             // No mapping for seed range, add to next list
 
-            try nextList.append(seeds);
+            try nextList.append(allocator, seeds);
         }
         currentList.clearRetainingCapacity();
         const temp = currentList;
@@ -115,23 +115,23 @@ pub fn parseInput(input: []const u8, allocator: std.mem.Allocator) !Input {
     var lines = std.mem.splitScalar(u8, input, '\n');
 
     const seedsLine = lines.first();
-    var seeds = std.ArrayList(i64).init(allocator);
-    errdefer seeds.deinit();
+    var seeds: std.ArrayList(i64) = .empty;
+    errdefer seeds.deinit(allocator);
     var seedsIter = std.mem.splitScalar(u8, seedsLine, ' ');
     _ = seedsIter.first();
     while (seedsIter.next()) |seed| {
-        try seeds.append(try std.fmt.parseInt(i64, seed, 10));
+        try seeds.append(allocator, try std.fmt.parseInt(i64, seed, 10));
     }
 
-    var maps = std.ArrayList(Map).init(allocator);
+    var maps: std.ArrayList(Map) = .empty;
     errdefer {
         for (maps.items) |map| map.deinit();
-        maps.deinit();
+        maps.deinit(allocator);
     }
 
     var currentMap: ?Map = null;
     var mappings: ?std.ArrayList([3]i64) = null;
-    errdefer if (mappings != null) mappings.?.deinit();
+    errdefer if (mappings != null) mappings.?.deinit(allocator);
     while (lines.next()) |line| {
         if (line.len == 0) {
             continue;
@@ -139,28 +139,28 @@ pub fn parseInput(input: []const u8, allocator: std.mem.Allocator) !Input {
 
         if (line[0] < '0' or line[0] > '9') {
             if (currentMap != null) {
-                currentMap.?.mappings = try mappings.?.toOwnedSlice();
-                try maps.append(currentMap.?);
+                currentMap.?.mappings = try mappings.?.toOwnedSlice(allocator);
+                try maps.append(allocator, currentMap.?);
             }
             var iter = std.mem.splitAny(u8, line, "- ");
             const from = iter.first();
             _ = iter.next();
             const to = iter.next() orelse return error.BadFromToInput;
             currentMap = Map{ .allocator = allocator, .from = from, .to = to, .mappings = undefined };
-            mappings = std.ArrayList([3]i64).init(allocator);
+            mappings = .empty;
         } else {
             var iter = std.mem.splitScalar(u8, line, ' ');
             const destination = try std.fmt.parseInt(i64, iter.first(), 10);
             const source = try std.fmt.parseInt(i64, iter.next() orelse return error.MappingMissedSource, 10);
             const length = try std.fmt.parseInt(i64, iter.next() orelse return error.MappingMissedLength, 10);
-            try mappings.?.append([3]i64{ destination, source, length });
+            try mappings.?.append(allocator, [3]i64{ destination, source, length });
         }
     }
 
-    currentMap.?.mappings = try mappings.?.toOwnedSlice();
-    try maps.append(currentMap.?);
+    currentMap.?.mappings = try mappings.?.toOwnedSlice(allocator);
+    try maps.append(allocator, currentMap.?);
 
-    return Input{ .allocator = allocator, .maps = try maps.toOwnedSlice(), .seeds = try seeds.toOwnedSlice() };
+    return Input{ .allocator = allocator, .maps = try maps.toOwnedSlice(allocator), .seeds = try seeds.toOwnedSlice(allocator) };
 }
 
 test "Parse Input" {

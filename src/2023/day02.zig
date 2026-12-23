@@ -54,20 +54,20 @@ pub fn part2(input: []const u8, allocator: std.mem.Allocator) !u32 {
 }
 
 fn parse(input: []const u8, allocator: std.mem.Allocator) !Games {
-    var games = std.ArrayList(Game).init(allocator);
+    var games: std.ArrayList(Game) = .empty;
     errdefer {
         for (games.items) |game| {
             allocator.free(game.subsets);
         }
-        games.deinit();
+        games.deinit(allocator);
     }
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |line| {
         const colonIndex = std.mem.indexOfScalar(u8, line, ':') orelse return error.BadInput;
         const gameNumber = try std.fmt.parseInt(u32, line[5..colonIndex], 10);
-        var gameSubSets = std.ArrayList(@Vector(3, u32)).init(allocator);
-        errdefer gameSubSets.deinit();
+        var gameSubSets: std.ArrayList(@Vector(3, u32)) = .empty;
+        errdefer gameSubSets.deinit(allocator);
 
         var subsetIter = std.mem.splitSequence(u8, line[colonIndex + 2 ..], "; ");
         while (subsetIter.next()) |subset| {
@@ -84,12 +84,12 @@ fn parse(input: []const u8, allocator: std.mem.Allocator) !Games {
                     else => return error.BadInput,
                 }
             }
-            try gameSubSets.append(cubes);
+            try gameSubSets.append(allocator, cubes);
         }
-        const game = Game{ .number = gameNumber, .subsets = try gameSubSets.toOwnedSlice() };
-        try games.append(game);
+        const game = Game{ .number = gameNumber, .subsets = try gameSubSets.toOwnedSlice(allocator) };
+        try games.append(allocator, game);
     }
-    return Games{ .games = try games.toOwnedSlice(), .allocator = allocator };
+    return Games{ .games = try games.toOwnedSlice(allocator), .allocator = allocator };
 }
 
 test "Parse" {

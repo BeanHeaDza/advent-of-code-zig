@@ -18,12 +18,12 @@ const Monkeys = struct {
     monkeys: ArrayList(Monkey),
     allocator: Allocator,
 
-    fn deinit(self: Monkeys) void {
-        for (self.monkeys.items) |m| {
-            m.items.deinit();
+    fn deinit(self: *Monkeys) void {
+        for (self.monkeys.items) |*m| {
+            m.items.deinit(self.allocator);
             self.allocator.free(m.operation);
         }
-        self.monkeys.deinit();
+        self.monkeys.deinit(self.allocator);
     }
 };
 
@@ -37,7 +37,7 @@ pub fn part1(input: []const u8, allocator: Allocator) !u64 {
 
     for (0..20) |_| {
         for (monkeys.monkeys.items) |*monkey| {
-            while (monkey.items.popOrNull()) |x| {
+            while (monkey.items.pop()) |x| {
                 var item: u64 = x;
                 monkey.inspections += 1;
                 var words = std.mem.splitScalar(u8, monkey.operation, ' ');
@@ -56,9 +56,9 @@ pub fn part1(input: []const u8, allocator: Allocator) !u64 {
                 };
                 item /= 3;
                 if (@mod(item, monkey.testDenominator) == 0) {
-                    try monkeys.monkeys.items[monkey.trueMoney].items.append(item);
+                    try monkeys.monkeys.items[monkey.trueMoney].items.append(allocator, item);
                 } else {
-                    try monkeys.monkeys.items[monkey.falseMoney].items.append(item);
+                    try monkeys.monkeys.items[monkey.falseMoney].items.append(allocator, item);
                 }
             }
         }
@@ -86,7 +86,7 @@ pub fn part2(input: []const u8, allocator: Allocator) !u64 {
 
     for (0..10000) |_| {
         for (monkeys.monkeys.items) |*monkey| {
-            while (monkey.items.popOrNull()) |x| {
+            while (monkey.items.pop()) |x| {
                 var item: u64 = x;
                 monkey.inspections += 1;
                 var words = std.mem.splitScalar(u8, monkey.operation, ' ');
@@ -105,9 +105,9 @@ pub fn part2(input: []const u8, allocator: Allocator) !u64 {
                 };
                 item = @mod(item, denominator);
                 if (@mod(item, monkey.testDenominator) == 0) {
-                    try monkeys.monkeys.items[monkey.trueMoney].items.append(item);
+                    try monkeys.monkeys.items[monkey.trueMoney].items.append(allocator, item);
                 } else {
-                    try monkeys.monkeys.items[monkey.falseMoney].items.append(item);
+                    try monkeys.monkeys.items[monkey.falseMoney].items.append(allocator, item);
                 }
             }
         }
@@ -131,7 +131,7 @@ fn greaterThan(_: void, lhs: u64, rhs: u64) bool {
 fn parseInput(input: []const u8, allocator: Allocator) !Monkeys {
     var result = Monkeys{
         .allocator = allocator,
-        .monkeys = ArrayList(Monkey).init(allocator),
+        .monkeys = .empty,
     };
     errdefer result.deinit();
 
@@ -140,11 +140,11 @@ fn parseInput(input: []const u8, allocator: Allocator) !Monkeys {
         // Items
         const itemsLine = lines.next() orelse return error.InvalidInput;
         const itemStart = comptime "  Starting items: ".len;
-        var itemIter = std.mem.split(u8, itemsLine[itemStart..], ", ");
-        var items = ArrayList(u64).init(allocator);
-        errdefer items.deinit();
+        var itemIter = std.mem.splitSequence(u8, itemsLine[itemStart..], ", ");
+        var items: ArrayList(u64) = .empty;
+        errdefer items.deinit(allocator);
         while (itemIter.next()) |item| {
-            try items.append(try std.fmt.parseInt(u64, item, 10));
+            try items.append(allocator, try std.fmt.parseInt(u64, item, 10));
         }
 
         // Operation
@@ -179,7 +179,7 @@ fn parseInput(input: []const u8, allocator: Allocator) !Monkeys {
             .falseMoney = falseMonkey,
             .inspections = 0,
         };
-        try result.monkeys.append(monkey);
+        try result.monkeys.append(allocator, monkey);
     }
 
     return result;
@@ -191,11 +191,13 @@ test "Parse input" {
 
     try testing.expectEqual(@as(usize, 4), result.monkeys.items.len);
 
-    var monkey1Items = ArrayList(u64).init(testing.allocator);
-    defer monkey1Items.deinit();
-    try monkey1Items.appendSlice(&[_]u64{ 54, 65, 75, 74 });
-    const monkey1 = Monkey{ .items = monkey1Items, .operation = "old + 6", .testDenominator = 19, .trueMoney = 2, .falseMoney = 0, .inspections = 0 };
-    try testing.expectEqualDeep(monkey1, result.monkeys.items[1]);
+    const monkey1 = result.monkeys.items[1];
+    try testing.expectEqualSlices(u64, &[_]u64{ 54, 65, 75, 74 }, monkey1.items.items);
+    try testing.expectEqualStrings("old + 6", monkey1.operation);
+    try testing.expectEqual(@as(u64, 19), monkey1.testDenominator);
+    try testing.expectEqual(@as(usize, 2), monkey1.trueMoney);
+    try testing.expectEqual(@as(usize, 0), monkey1.falseMoney);
+    try testing.expectEqual(@as(u64, 0), monkey1.inspections);
 }
 
 test "Should clean up memory when parsing fails" {

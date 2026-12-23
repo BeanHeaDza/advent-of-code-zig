@@ -27,12 +27,12 @@ pub fn part1(input: []const u8, allocator: Allocator) !u32 {
         return error.InvalidInput2;
     }
     const height = input.len / (width + 1);
-    var context = Context{ .input = input, .cleanUp = ArrayList([]Dijkstra.Edge).init(allocator), .width = width, .height = height, .allocator = allocator };
+    var context = Context{ .input = input, .cleanUp = .empty, .width = width, .height = height, .allocator = allocator };
     defer {
         for (context.cleanUp.items) |ptr| {
             allocator.free(ptr);
         }
-        context.cleanUp.deinit();
+        context.cleanUp.deinit(allocator);
     }
 
     var dijkstra = Dijkstra.init(allocator, &context);
@@ -51,12 +51,12 @@ pub fn part2(input: []const u8, allocator: Allocator) !u32 {
         return error.InvalidInput2;
     }
     const height = input.len / (width + 1);
-    var context = Context{ .input = input, .cleanUp = ArrayList([]Dijkstra.Edge).init(allocator), .width = width, .height = height, .allocator = allocator };
+    var context = Context{ .input = input, .cleanUp = .empty, .width = width, .height = height, .allocator = allocator };
     defer {
         for (context.cleanUp.items) |ptr| {
             allocator.free(ptr);
         }
-        context.cleanUp.deinit();
+        context.cleanUp.deinit(allocator);
     }
 
     var dijkstra = Dijkstra.init(allocator, &context);
@@ -64,12 +64,12 @@ pub fn part2(input: []const u8, allocator: Allocator) !u32 {
 
     const startIndex = std.mem.indexOfScalar(u8, input, 'E') orelse return error.EndNotFound;
 
-    var endIndices = ArrayList(usize).init(allocator);
-    defer endIndices.deinit();
+    var endIndices: ArrayList(usize) = .empty;
+    defer endIndices.deinit(allocator);
 
     for (input, 0..) |c, i| {
         if (c == 'S' or c == 'a') {
-            try endIndices.append(i);
+            try endIndices.append(allocator, i);
         }
     }
     if (DEBUG) print("{} a height nodes {any}\n", .{ endIndices.items.len, endIndices.items });
@@ -87,7 +87,7 @@ inline fn calcHeight(char: u8) u8 {
 fn getConnected(context: *Context, node: usize) anyerror![]Dijkstra.Edge {
     const char = context.input[node];
     const height: u8 = calcHeight(char);
-    var edges = [_]Dijkstra.Edge{undefined} ** 4;
+    var edges: [4]Dijkstra.Edge = undefined;
     var len: usize = 0;
 
     // Up
@@ -134,14 +134,14 @@ fn getConnected(context: *Context, node: usize) anyerror![]Dijkstra.Edge {
     for (0..len) |i| {
         result[i] = edges[i];
     }
-    try context.cleanUp.append(result);
+    try context.cleanUp.append(context.allocator, result);
     return result;
 }
 
 fn getConnectedDown(context: *Context, node: usize) anyerror![]Dijkstra.Edge {
     const char = context.input[node];
     const height: u8 = calcHeight(char);
-    var edges = [_]Dijkstra.Edge{undefined} ** 4;
+    var edges: [4]Dijkstra.Edge = undefined;
     var len: usize = 0;
     if (DEBUG) print("Checking for edges for char {c}, index {}, height, {}\n", .{ char, node, height });
 
@@ -189,7 +189,7 @@ fn getConnectedDown(context: *Context, node: usize) anyerror![]Dijkstra.Edge {
     for (0..len) |i| {
         result[i] = edges[i];
     }
-    try context.cleanUp.append(result);
+    try context.cleanUp.append(context.allocator, result);
     return result;
 }
 

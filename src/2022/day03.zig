@@ -25,7 +25,7 @@ pub fn part2(input: []const u8, allocator: std.mem.Allocator) !u32 {
 }
 
 fn findGroupKey(lists: [3][]const u8) !u8 {
-    var buffer: [664]u8 = [1]u8{undefined} ** 664;
+    var buffer: [664]u8 align(@alignOf(usize)) = undefined;
     var fba = std.heap.FixedBufferAllocator.init(&buffer);
     var hash = std.AutoHashMap(u8, [3]bool).init(fba.allocator());
     try hash.ensureTotalCapacity(56);
@@ -48,7 +48,7 @@ fn findGroupKey(lists: [3][]const u8) !u8 {
 }
 
 fn calcCompartmentPriority(left: []const u8, right: []const u8) u32 {
-    var buffer: [408]u8 = [1]u8{undefined} ** 408;
+    var buffer: [408]u8 align(@alignOf(usize)) = undefined;
     var fba = std.heap.FixedBufferAllocator.init(&buffer);
     var hash = std.AutoHashMap(u8, bool).init(fba.allocator());
     hash.ensureTotalCapacity(56) catch unreachable;

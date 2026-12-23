@@ -15,8 +15,8 @@ pub fn part1(input: []const u8, allocator: Allocator) !u32 {
 
     var map = parsed.map;
 
-    var dirSums = std.StringArrayHashMap(u32).init(allocator);
-    defer dirSums.deinit();
+    var dirSums: std.array_hash_map.String(u32) = .empty;
+    defer dirSums.deinit(allocator);
 
     var mapIter = map.iterator();
     while (mapIter.next()) |path| {
@@ -24,7 +24,7 @@ pub fn part1(input: []const u8, allocator: Allocator) !u32 {
 
         while (index != null) {
             const key = path.key_ptr.*[0..index.?];
-            const getOrPut = try dirSums.getOrPut(key);
+            const getOrPut = try dirSums.getOrPut(allocator, key);
             if (getOrPut.found_existing) {
                 getOrPut.value_ptr.* += path.value_ptr.*;
             } else {
@@ -55,8 +55,8 @@ pub fn part2(input: []const u8, allocator: Allocator) !u32 {
 
     var map = parsed.map;
 
-    var dirSums = std.StringArrayHashMap(u32).init(allocator);
-    defer dirSums.deinit();
+    var dirSums: std.array_hash_map.String(u32) = .empty;
+    defer dirSums.deinit(allocator);
 
     var mapIter = map.iterator();
     var totalUsed: u32 = 0;
@@ -66,7 +66,7 @@ pub fn part2(input: []const u8, allocator: Allocator) !u32 {
 
         while (index != null) {
             const key = path.key_ptr.*[0..index.?];
-            const getOrPut = try dirSums.getOrPut(key);
+            const getOrPut = try dirSums.getOrPut(allocator, key);
             if (getOrPut.found_existing) {
                 getOrPut.value_ptr.* += path.value_ptr.*;
             } else {
@@ -104,12 +104,12 @@ fn parseInput(input: []const u8, allocator: Allocator) !Input {
 
     var lines = std.mem.splitScalar(u8, input, '\n');
 
-    var path = ArrayList(u8).init(allocator);
-    defer path.deinit();
+    var path: ArrayList(u8) = .empty;
+    defer path.deinit(allocator);
 
     while (lines.next()) |line| {
         if (eql(line, "$ cd ..")) {
-            const lastChar = while (path.popOrNull()) |c| switch (c) {
+            const lastChar = while (path.pop()) |c| switch (c) {
                 '/' => break c,
                 else => continue,
             } else null;
@@ -118,9 +118,9 @@ fn parseInput(input: []const u8, allocator: Allocator) !Input {
             }
         } else if (eql(line[0..4], "$ cd")) {
             if (path.getLastOrNull() != '/' and line[5] != '/') {
-                try path.append('/');
+                try path.append(allocator, '/');
             }
-            try path.appendSlice(line[5..]);
+            try path.appendSlice(allocator, line[5..]);
         } else {
             var words = std.mem.splitScalar(u8, line, ' ');
             const first = words.next() orelse continue;

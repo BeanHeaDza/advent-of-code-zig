@@ -2,8 +2,8 @@ const std = @import("std");
 
 pub fn part1(input: []const u8, allocator: std.mem.Allocator) !u32 {
     var answer: u32 = 0;
-    var numbers = std.ArrayList(u8).init(allocator);
-    defer numbers.deinit();
+    var numbers: std.ArrayList(u8) = .empty;
+    defer numbers.deinit(allocator);
 
     var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |line| {
@@ -11,7 +11,7 @@ pub fn part1(input: []const u8, allocator: std.mem.Allocator) !u32 {
         // This can be faster, instead of doing all the numbers just do the first from the left and first from the right
         for (line) |c| {
             if (c >= '1' and c <= '9') {
-                try numbers.append(c - '0');
+                try numbers.append(allocator, c - '0');
             }
         }
 

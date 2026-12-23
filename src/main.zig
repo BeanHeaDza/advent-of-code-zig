@@ -1,7 +1,4 @@
 const std = @import("std");
-const builtin = @import("builtin");
-
-pub extern "kernel32" fn GetSystemTimePreciseAsFileTime(*std.os.windows.FILETIME) callconv(std.os.windows.WINAPI) void;
 
 // const Days2022 = struct {
 //     pub const d01 = @import("./2022/day01.zig");
@@ -46,58 +43,56 @@ const Days2024 = struct {
 const TargetYear = Days2024;
 const TARGET_INPUT_DIR = "input/2024";
 
-pub fn main() !void {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
-    defer _ = gpa.deinit();
-    var inputDir = try std.fs.cwd().openDir(TARGET_INPUT_DIR, .{});
-    defer inputDir.close();
-    var start: i128 = undefined;
-    var stdout = std.io.getStdOut();
+pub fn main(init: std.process.Init) !void {
+    const io = init.io;
+    var inputDir = try std.Io.Dir.cwd().openDir(io, TARGET_INPUT_DIR, .{});
+    defer inputDir.close(io);
+    var stdoutWriter: std.Io.File.Writer = .init(.stdout(), io, &.{});
+    const stdout = &stdoutWriter.interface;
 
-    inline for (@typeInfo(TargetYear).Struct.decls) |decl| {
-        const dayNumber = comptime std.fmt.parseInt(u8, decl.name[1..], 10) catch undefined;
-        const fileName = "day" ++ decl.name[1..] ++ ".txt";
-        var arena = std.heap.ArenaAllocator.init(gpa.allocator());
+    inline for (comptime std.meta.declarations(TargetYear)) |declName| {
+        const dayNumber = comptime std.fmt.parseInt(u8, declName[1..], 10) catch undefined;
+        const fileName = "day" ++ declName[1..] ++ ".txt";
+        var arena = std.heap.ArenaAllocator.init(init.gpa);
         defer arena.deinit();
-        const file = try inputDir.openFile(fileName, .{ .mode = .read_only });
-        const buffer = try file.readToEndAlloc(arena.allocator(), std.math.maxInt(usize));
-        const module = comptime @field(TargetYear, decl.name);
+        const buffer = try inputDir.readFileAlloc(io, fileName, arena.allocator(), .unlimited);
+        const module = comptime @field(TargetYear, declName);
 
         const hasPart1 = comptime hasField(module, "part1");
         if (hasPart1) {
-            start = nanoTimestamp();
+            const start = std.Io.Timestamp.now(io, .awake);
             const result = try module.part1(buffer, arena.allocator());
             const outputFormat = comptime switch (@typeInfo(@TypeOf(result))) {
-                .Pointer => |info| switch (info.size) {
-                    .Slice => "{s}",
+                .pointer => |info| switch (info.size) {
+                    .slice => "{s}",
                     else => "{any}",
                 },
                 else => "{any}",
             };
-            const dur = try prettyPrintTimeDiff(nanoTimestamp() - start, arena.allocator());
-            try std.fmt.format(stdout.writer(), "Day {d} Part 1 ({s}): " ++ outputFormat ++ "\n", .{ dayNumber, dur, result });
+            const dur = try prettyPrintTimeDiff(start.untilNow(io, .awake).toNanoseconds(), arena.allocator());
+            try stdout.print("Day {d} Part 1 ({s}): " ++ outputFormat ++ "\n", .{ dayNumber, dur, result });
         }
 
         const hasPart2 = comptime hasField(module, "part2");
         if (hasPart2) {
-            start = nanoTimestamp();
+            const start = std.Io.Timestamp.now(io, .awake);
             const result = try module.part2(buffer, arena.allocator());
             const outputFormat = comptime switch (@typeInfo(@TypeOf(result))) {
-                .Pointer => |info| switch (info.size) {
-                    .Slice => "{s}",
+                .pointer => |info| switch (info.size) {
+                    .slice => "{s}",
                     else => "{any}",
                 },
                 else => "{any}",
             };
-            const dur = try prettyPrintTimeDiff(nanoTimestamp() - start, arena.allocator());
-            try std.fmt.format(stdout.writer(), "Day {d} Part 2 ({s}): " ++ outputFormat ++ "\n", .{ dayNumber, dur, result });
+            const dur = try prettyPrintTimeDiff(start.untilNow(io, .awake).toNanoseconds(), arena.allocator());
+            try stdout.print("Day {d} Part 2 ({s}): " ++ outputFormat ++ "\n", .{ dayNumber, dur, result });
         }
     }
 }
 
 fn hasField(comptime T: type, comptime name: []const u8) bool {
-    for (std.meta.declarations(T)) |decl| {
-        if (std.mem.eql(u8, decl.name, name)) {
+    for (std.meta.declarations(T)) |declName| {
+        if (std.mem.eql(u8, declName, name)) {
             return true;
         }
     }
@@ -107,54 +102,41 @@ fn hasField(comptime T: type, comptime name: []const u8) bool {
 fn prettyPrintTimeDiff(nanoDiff: i128, allocator: std.mem.Allocator) ![]const u8 {
     var floatDiff = std.math.lossyCast(f64, nanoDiff);
 
-    var output = std.ArrayList(u8).init(allocator);
-    const writer = output.writer();
+    var output: std.Io.Writer.Allocating = .init(allocator);
+    defer output.deinit();
+    const writer = &output.writer;
 
     if (@divFloor(nanoDiff, std.time.ns_per_min) > 0) {
-        try std.fmt.format(writer, "{}min ", .{@divFloor(nanoDiff, std.time.ns_per_min)});
-        try std.fmt.format(writer, "{d}s", .{@rem(@ceil(floatDiff / std.time.ns_per_s), std.time.s_per_min)});
+        try writer.print("{}min ", .{@divFloor(nanoDiff, std.time.ns_per_min)});
+        try writer.print("{d}s", .{@rem(@ceil(floatDiff / std.time.ns_per_s), std.time.s_per_min)});
         return output.toOwnedSlice();
     }
 
     // Trim number to only have 3 significant bytes
-    try std.fmt.format(writer, "{d}", .{floatDiff});
+    try writer.print("{d}", .{floatDiff});
 
-    const exponent = std.math.lossyCast(f64, if (output.items.len > 3) output.items.len - 3 else 0);
+    const exponent = std.math.lossyCast(f64, if (writer.end > 3) writer.end - 3 else 0);
     const denominator = std.math.pow(f64, 10, exponent);
     floatDiff = try std.math.divCeil(f64, floatDiff, denominator);
     floatDiff *= denominator;
     output.clearRetainingCapacity();
 
     if (@divFloor(floatDiff, std.time.ns_per_s) >= 1) {
-        try std.fmt.format(writer, "{d}s", .{@ceil(floatDiff / std.time.ns_per_s * 100) / 100});
+        try writer.print("{d}s", .{@ceil(floatDiff / std.time.ns_per_s * 100) / 100});
         return output.toOwnedSlice();
     }
     if (@divFloor(floatDiff, std.time.ns_per_ms) >= 1) {
-        try std.fmt.format(writer, "{d}ms", .{@ceil(floatDiff / std.time.ns_per_ms * 100) / 100});
+        try writer.print("{d}ms", .{@ceil(floatDiff / std.time.ns_per_ms * 100) / 100});
         return output.toOwnedSlice();
     }
     if (@divFloor(floatDiff, std.time.ns_per_us) >= 1) {
-        try std.fmt.format(writer, "{d}us", .{@ceil(floatDiff / std.time.ns_per_us * 100) / 100});
+        try writer.print("{d}us", .{@ceil(floatDiff / std.time.ns_per_us * 100) / 100});
         return output.toOwnedSlice();
     } else {
-        try std.fmt.format(writer, "{d}ns", .{floatDiff});
+        try writer.print("{d}ns", .{floatDiff});
     }
 
     return output.toOwnedSlice();
-}
-
-fn nanoTimestamp() i128 {
-    if (builtin.os.tag != .windows) {
-        return std.time.nanoTimestamp();
-    }
-
-    // FileTime has a granularity of 100 nanoseconds and uses the NTFS/Windows epoch,
-    // which is 1601-01-01.
-    const epoch_adj = std.time.epoch.windows * (std.time.ns_per_s / 100);
-    var ft: std.os.windows.FILETIME = undefined;
-    GetSystemTimePreciseAsFileTime(&ft);
-    const ft64 = (@as(u64, ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
-    return @as(i128, @as(i64, @bitCast(ft64)) + epoch_adj) * 100;
 }
 
 test "prettyPrint minutes" {

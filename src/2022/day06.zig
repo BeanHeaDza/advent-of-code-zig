@@ -22,7 +22,7 @@ pub fn part2(input: []const u8, allocator: Allocator) !usize {
 
     label: while (window.next()) |w| {
         const size = std.math.maxInt(u8);
-        var tracking: [size]bool = [1]bool{false} ** size;
+        var tracking: [size]bool = @splat(false);
         for (w) |c| {
             if (tracking[c]) continue :label;
             tracking[c] = true;

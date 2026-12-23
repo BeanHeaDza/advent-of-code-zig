@@ -59,10 +59,10 @@ fn solve(grid: []const []const u8, allocator: std.mem.Allocator) ![][2]usize {
     };
     var headingIndex: usize = 0;
 
-    var guardPaths = std.AutoArrayHashMap(GuardPathWithHeading, void).init(allocator);
-    defer guardPaths.deinit();
+    var guardPaths: std.array_hash_map.Auto(GuardPathWithHeading, void) = .empty;
+    defer guardPaths.deinit(allocator);
 
-    try guardPaths.put(GuardPathWithHeading{ .pos = currentPos, .heading = headings[headingIndex] }, {});
+    try guardPaths.put(allocator, GuardPathWithHeading{ .pos = currentPos, .heading = headings[headingIndex] }, {});
 
     while (util.getNextPos(grid, currentPos, headings[headingIndex])) |nextPos| {
         const peekVal = grid[nextPos[0]][nextPos[1]];
@@ -73,18 +73,18 @@ fn solve(grid: []const []const u8, allocator: std.mem.Allocator) ![][2]usize {
             continue;
         }
 
-        const put = try guardPaths.getOrPut(GuardPathWithHeading{ .pos = nextPos, .heading = headings[headingIndex] });
+        const put = try guardPaths.getOrPut(allocator, GuardPathWithHeading{ .pos = nextPos, .heading = headings[headingIndex] });
         if (put.found_existing) {
             return error.Unsolvable;
         }
         currentPos = nextPos;
     }
 
-    var uniqueCount = std.AutoArrayHashMap([2]usize, void).init(allocator);
-    defer uniqueCount.deinit();
+    var uniqueCount: std.array_hash_map.Auto([2]usize, void) = .empty;
+    defer uniqueCount.deinit(allocator);
 
     for (guardPaths.keys()) |key| {
-        try uniqueCount.put(key.pos, {});
+        try uniqueCount.put(allocator, key.pos, {});
     }
 
     var result = try allocator.alloc([2]usize, uniqueCount.count());

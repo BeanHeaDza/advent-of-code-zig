@@ -51,20 +51,20 @@ pub fn part2(input: []const u8, allocator: std.mem.Allocator) !u32 {
 }
 
 fn getDisabledRanges(input: []const u8, allocator: std.mem.Allocator) ![][2]usize {
-    var list = std.ArrayList([2]usize).init(allocator);
-    errdefer list.deinit();
+    var list: std.ArrayList([2]usize) = .empty;
+    errdefer list.deinit(allocator);
 
     var i: ?usize = 0;
     while (true) {
         const start = std.mem.indexOfPos(u8, input, i.?, "don't()") orelse break;
         const end = std.mem.indexOfPos(u8, input, i.? + 7, "do()") orelse input.len;
 
-        try list.append([2]usize{ start, end });
+        try list.append(allocator, [2]usize{ start, end });
 
         i = end + 4;
     }
 
-    return list.toOwnedSlice();
+    return list.toOwnedSlice(allocator);
 }
 
 fn execMul(insideMul: []const u8) ?u32 {

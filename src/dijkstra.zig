@@ -20,7 +20,7 @@ pub fn AutoDijkstra(comptime NodeType: type, comptime DistanceType: type, compti
 
         pub fn init(allocator: std.mem.Allocator, context: *Context) Self {
             return Self{
-                .queue = Queue.init(allocator, {}),
+                .queue = .empty,
                 .doneNodes = std.AutoHashMap(NodeType, void).init(allocator),
                 .allocator = allocator,
                 .context = context,
@@ -28,18 +28,18 @@ pub fn AutoDijkstra(comptime NodeType: type, comptime DistanceType: type, compti
         }
 
         pub fn deinit(self: *Self) void {
-            self.queue.deinit();
+            self.queue.deinit(self.allocator);
             self.doneNodes.deinit();
         }
 
         pub fn solve(self: *Self, start: NodeType, end: EndNode, comptime getConnected: fn (context: *Context, n: NodeType) anyerror![]Edge) !DistanceType {
             self.doneNodes.clearRetainingCapacity();
-            self.queue.shrinkAndFree(self.queue.capacity());
+            self.queue.shrinkAndFree(self.allocator, self.queue.capacity());
 
             const first = Edge{ .node = start, .distance = 0 };
-            try self.queue.add(first);
+            try self.queue.push(self.allocator, first);
             var answer: DistanceType = std.math.maxInt(DistanceType);
-            while (self.queue.removeOrNull()) |edge| {
+            while (self.queue.pop()) |edge| {
                 if (self.doneNodes.contains(edge.node)) {
                     continue;
                 }
@@ -66,7 +66,7 @@ pub fn AutoDijkstra(comptime NodeType: type, comptime DistanceType: type, compti
                         continue;
                     }
                     const nextEdge = Edge{ .node = next.node, .distance = newPriority };
-                    try self.queue.add(nextEdge);
+                    try self.queue.push(self.allocator, nextEdge);
                 }
             }
 

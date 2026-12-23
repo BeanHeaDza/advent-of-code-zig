@@ -6,12 +6,12 @@ pub fn part1(input: []const u8, allocator: std.mem.Allocator) !i64 {
     var answer: i64 = 0;
     while (lines.next()) |line| {
         var next: i64 = 0;
-        var parsed = std.ArrayList(i64).init(allocator);
-        defer parsed.deinit();
+        var parsed: std.ArrayList(i64) = .empty;
+        defer parsed.deinit(allocator);
         var numbers = std.mem.splitScalar(u8, line, ' ');
         while (numbers.next()) |num| {
             const number = try std.fmt.parseInt(i64, num, 10);
-            try parsed.append(number);
+            try parsed.append(allocator, number);
         }
 
         next += parsed.items[parsed.items.len - 1];
@@ -53,12 +53,12 @@ pub fn part2(input: []const u8, allocator: std.mem.Allocator) !i64 {
     while (lines.next()) |line| {
         var next: i64 = 0;
         var multiplier: i64 = 1;
-        var parsed = std.ArrayList(i64).init(allocator);
-        defer parsed.deinit();
+        var parsed: std.ArrayList(i64) = .empty;
+        defer parsed.deinit(allocator);
         var numbers = std.mem.splitScalar(u8, line, ' ');
         while (numbers.next()) |num| {
             const number = try std.fmt.parseInt(i64, num, 10);
-            try parsed.append(number);
+            try parsed.append(allocator, number);
         }
 
         next += parsed.items[0] * multiplier;

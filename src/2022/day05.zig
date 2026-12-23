@@ -13,18 +13,18 @@ pub fn part1(input: []const u8, allocator: Allocator) ![]const u8 {
         for (0..instruction[0]) |i| {
             _ = i;
 
-            try to.append(from.pop());
+            try to.append(allocator, from.pop().?);
         }
         parsed.print();
     }
-    var result = ArrayList(u8).init(allocator);
+    var result: ArrayList(u8) = .empty;
     const to = parsed.crates.count();
     for (0..to) |i| {
         const crateId: u8 = @intCast(i + 1);
         var crate: ArrayList(u8) = parsed.crates.get(crateId) orelse return error.CrateNotFound;
-        try result.append(crate.pop());
+        try result.append(allocator, crate.pop().?);
     }
-    return result.toOwnedSlice();
+    return result.toOwnedSlice(allocator);
 }
 
 pub fn part2(input: []const u8, allocator: Allocator) ![]const u8 {
@@ -38,18 +38,18 @@ pub fn part2(input: []const u8, allocator: Allocator) ![]const u8 {
         for (0..instruction[0]) |i| {
             _ = i;
 
-            try to.insert(targetIndex, from.pop());
+            try to.insert(allocator, targetIndex, from.pop().?);
         }
         parsed.print();
     }
-    var result = ArrayList(u8).init(allocator);
+    var result: ArrayList(u8) = .empty;
     const to = parsed.crates.count();
     for (0..to) |i| {
         const crateId: u8 = @intCast(i + 1);
         var crate: ArrayList(u8) = parsed.crates.get(crateId) orelse return error.CrateNotFound;
-        try result.append(crate.pop());
+        try result.append(allocator, crate.pop().?);
     }
-    return result.toOwnedSlice();
+    return result.toOwnedSlice(allocator);
 }
 
 const Input = struct {
@@ -59,7 +59,7 @@ const Input = struct {
     fn init(allocator: Allocator) Input {
         return Input{
             .crates = std.AutoHashMap(u8, ArrayList(u8)).init(allocator),
-            .instructions = ArrayList([3]u8).init(allocator),
+            .instructions = .empty,
             .allocator = allocator,
         };
     }
@@ -67,18 +67,18 @@ const Input = struct {
     fn deinit(self: *Input) void {
         var iter = self.crates.valueIterator();
         while (iter.next()) |c| {
-            c.*.deinit();
+            c.deinit(self.allocator);
         }
         self.crates.deinit();
-        self.instructions.deinit();
+        self.instructions.deinit(self.allocator);
     }
 
     fn addCrate(self: *Input, c: u8, i: u8) !void {
         const x = try self.crates.getOrPut(i);
         if (!x.found_existing) {
-            x.value_ptr.* = ArrayList(u8).init(self.allocator);
+            x.value_ptr.* = .empty;
         }
-        try x.value_ptr.*.insert(0, c);
+        try x.value_ptr.insert(self.allocator, 0, c);
     }
 
     fn print(self: Input) void {
@@ -121,7 +121,7 @@ fn parseInput(input: []const u8, allocator: Allocator) !Input {
                 }
             }
             if (instruction[2] != 0) {
-                try result.instructions.append(instruction);
+                try result.instructions.append(allocator, instruction);
             }
         }
     }
