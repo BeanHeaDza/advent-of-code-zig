@@ -1,7 +1,7 @@
 const std = @import("std");
 
 pub fn part1(input: []const u8, _: std.mem.Allocator) !u32 {
-    // Every item is a 3 digit number, so the number itself is the index
+    // Every item has at most 3 digits, so the number itself is the index
     var counts: [1000]u16 = @splat(0);
     var lines = std.mem.splitScalar(u8, input, '\n');
     while (lines.next()) |line| {
@@ -24,19 +24,30 @@ pub fn part1(input: []const u8, _: std.mem.Allocator) !u32 {
 test "Part 1 example" {
     const result = try part1(testInput, std.testing.allocator);
 
-    // 200 * 300 * 101
-    try std.testing.expectEqual(@as(u32, 6_060_000), result);
+    // 57 * 43 * 76
+    try std.testing.expectEqual(@as(u32, 186276), result);
 }
 
 const testInput =
-    \\200
-    \\101
-    \\300
-    \\200
-    \\999
-    \\300
-    \\200
-    \\101
-    \\300
-    \\200
+    \\57
+    \\57
+    \\55
+    \\57
+    \\76
+    \\78
+    \\57
+    \\45
+    \\43
+    \\78
+    \\43
+    \\76
+    \\43
+    \\78
+    \\57
+    \\45
+    \\57
+    \\76
+    \\43
+    \\43
+    \\76
 ;
