@@ -31,17 +31,21 @@ const std = @import("std");
 //     pub const d10 = @import("./2023/day10.zig");
 // };
 
-const Days2024 = struct {
-    pub const d01 = @import("./2024/day01.zig");
-    pub const d02 = @import("./2024/day02.zig");
-    pub const d03 = @import("./2024/day03.zig");
-    pub const d04 = @import("./2024/day04.zig");
-    pub const d05 = @import("./2024/day05.zig");
-    pub const d06 = @import("./2024/day06.zig");
+// const Days2024 = struct {
+//     pub const d01 = @import("./2024/day01.zig");
+//     pub const d02 = @import("./2024/day02.zig");
+//     pub const d03 = @import("./2024/day03.zig");
+//     pub const d04 = @import("./2024/day04.zig");
+//     pub const d05 = @import("./2024/day05.zig");
+//     pub const d06 = @import("./2024/day06.zig");
+// };
+
+const Days2026 = struct {
+    pub const d01 = @import("./2026/day01.zig");
 };
 
-const TargetYear = Days2024;
-const TARGET_INPUT_DIR = "input/2024";
+const TargetYear = Days2026;
+const TARGET_INPUT_DIR = "input/2026";
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
