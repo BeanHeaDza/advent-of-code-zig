@@ -42,6 +42,7 @@ const std = @import("std");
 
 const Days2026 = struct {
     pub const d01 = @import("./2026/day01.zig");
+    pub const d02 = @import("./2026/day02.zig");
 };
 
 const TargetYear = Days2026;
