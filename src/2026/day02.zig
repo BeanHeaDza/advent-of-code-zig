@@ -1,5 +1,19 @@
 const std = @import("std");
 
+const COLOR_COUNT = 6;
+
+pub fn part1(input: []const u8, _: std.mem.Allocator) !u32 {
+    var distance: u32 = 0;
+    var last: u8 = try colorIndex('r');
+    for (input) |color| {
+        const index = try colorIndex(color);
+        // Only moves forward, so the same color again is a full lap
+        distance += if (index > last) index - last else COLOR_COUNT - last + index;
+        last = index;
+    }
+    return distance;
+}
+
 fn colorIndex(color: u8) !u8 {
     return switch (color) {
         'r' => 0,
@@ -18,3 +32,9 @@ test "colorIndex" {
     }
     try std.testing.expectError(error.UnknownColor, colorIndex('x'));
 }
+
+test "Part 1 example" {
+    try std.testing.expectEqual(16, try part1(testInput, std.testing.allocator));
+}
+
+const testInput = "obbvb";
