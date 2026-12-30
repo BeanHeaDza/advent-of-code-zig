@@ -35,6 +35,9 @@ test "colorIndex" {
 
 test "Part 1 example" {
     try std.testing.expectEqual(16, try part1(testInput, std.testing.allocator));
+    try std.testing.expectEqual(11, try part1("roygbv", std.testing.allocator));
+    try std.testing.expectEqual(30, try part1("vbgyor", std.testing.allocator));
+    try std.testing.expectEqual(35, try part1("vvvvvv", std.testing.allocator));
 }
 
 const testInput = "obbvb";
