@@ -69,6 +69,10 @@ test "Part 2 example" {
     try std.testing.expectEqual(31, try part2("roygbv", std.testing.allocator));
     try std.testing.expectEqual(31, try part2("vbgyor", std.testing.allocator));
     try std.testing.expectEqual(35, try part2("vvvvvv", std.testing.allocator));
+    try std.testing.expectEqual(32, try part2("rybryb", std.testing.allocator));
+    try std.testing.expectEqual(33, try part2("vrvbvg", std.testing.allocator));
+    try std.testing.expectEqual(55, try part2("groovyyoyo", std.testing.allocator));
+    try std.testing.expectEqual(103, try part2("roygbvroygbvroygbv", std.testing.allocator));
 }
 
 const testInput = "obbvb";
