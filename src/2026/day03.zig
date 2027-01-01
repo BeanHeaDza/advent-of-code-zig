@@ -1,5 +1,25 @@
 const std = @import("std");
 
+pub fn part1(input: []const u8, allocator: std.mem.Allocator) !u32 {
+    var grid = try Grid.parse(input, allocator);
+    defer grid.deinit(allocator);
+
+    // Count the squares that have a 1 in all four corners, (x, y) being the top left
+    var squares: u32 = 0;
+    for (0..grid.size) |y| {
+        for (0..grid.size) |x| {
+            if (grid.get(y, x) == 0) continue;
+            const maxDistance = grid.size - 1 - @max(x, y);
+            for (0..maxDistance) |n| {
+                const right = x + 1 + n;
+                const bottom = y + 1 + n;
+                squares += grid.get(y, right) & grid.get(bottom, x) & grid.get(bottom, right);
+            }
+        }
+    }
+    return squares;
+}
+
 /// Square grid of bits, stored as one flat bit set in row order
 const Grid = struct {
     size: usize,
@@ -57,6 +77,15 @@ test "Grid.parse rejects bad input" {
     try std.testing.expectError(error.GridNotSquare, Grid.parse("#.\n#", std.testing.allocator));
     try std.testing.expectError(error.GridNotSquare, Grid.parse("#.\n..\n..", std.testing.allocator));
     try std.testing.expectError(error.UnknownCharacter, Grid.parse("#.\n.x", std.testing.allocator));
+}
+
+test "Part 1 example" {
+    try std.testing.expectEqual(2, try part1(testInput, std.testing.allocator));
+}
+
+test "Part 1 counts every size" {
+    // Four 1x1 steps and one 2x2 step
+    try std.testing.expectEqual(5, try part1("###\n###\n###", std.testing.allocator));
 }
 
 const testInput =
