@@ -14,6 +14,30 @@ pub fn part1(input: []const u8, _: std.mem.Allocator) !u32 {
     return distance;
 }
 
+pub fn part2(input: []const u8, _: std.mem.Allocator) !u32 {
+    var distance: u32 = 0;
+    var seen: [COLOR_COUNT]bool = @splat(false);
+    seen[try colorIndex('r')] = true;
+    for (input) |color| {
+        const index = try colorIndex(color);
+        if (seen[index]) {
+            distance += COLOR_COUNT;
+        } else {
+            seen[index] = true;
+        }
+    }
+
+    // Visit each new color once, in reverse from red (violet first)
+    var last: u8 = COLOR_COUNT;
+    var index: u8 = COLOR_COUNT - 1;
+    while (index > 0) : (index -= 1) {
+        if (!seen[index]) continue;
+        distance += COLOR_COUNT - last + index;
+        last = index;
+    }
+    return distance;
+}
+
 fn colorIndex(color: u8) !u8 {
     return switch (color) {
         'r' => 0,
@@ -38,6 +62,13 @@ test "Part 1 example" {
     try std.testing.expectEqual(11, try part1("roygbv", std.testing.allocator));
     try std.testing.expectEqual(30, try part1("vbgyor", std.testing.allocator));
     try std.testing.expectEqual(35, try part1("vvvvvv", std.testing.allocator));
+}
+
+test "Part 2 example" {
+    try std.testing.expectEqual(25, try part2(testInput, std.testing.allocator));
+    try std.testing.expectEqual(31, try part2("roygbv", std.testing.allocator));
+    try std.testing.expectEqual(31, try part2("vbgyor", std.testing.allocator));
+    try std.testing.expectEqual(35, try part2("vvvvvv", std.testing.allocator));
 }
 
 const testInput = "obbvb";
